@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Si Stebbins" />
+  <title>Si Stebbins Memory Trainer</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-pip" aria-hidden="true">♠</span>
+        <div>
+          <h1 class="brand-title">Si Stebbins</h1>
+          <button type="button" id="stackBadgeBtn" class="stack-badge" title="Change stack settings">
+            +3 · CHaSeD · A♣
+          </button>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="streak-pill" title="Current streak">
+          <span aria-hidden="true">🔥</span>
+          <span id="headerStreak">0</span>
+        </div>
+        <button type="button" id="openSettingsBtn" class="icon-btn" aria-label="Stack settings" title="Settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Views -->
+    <main class="main-content">
+      <!-- VIEW 1: DRILL ARENA -->
+      <section id="view-drill" class="view active" aria-label="Practice Drill">
+        <!-- Mode Selector -->
+        <div class="mode-strip" role="tablist" aria-label="Drill Modes">
+          <button type="button" class="mode-pill active" data-mode="card-to-pos" role="tab" aria-selected="true">Card → #</button>
+          <button type="button" class="mode-pill" data-mode="pos-to-card" role="tab" aria-selected="false"># → Card</button>
+          <button type="button" class="mode-pill" data-mode="mixed" role="tab" aria-selected="false">Mixed ↔</button>
+          <button type="button" class="mode-pill" data-mode="next-prev" role="tab" aria-selected="false">Next / Prev</button>
+          <button type="button" class="mode-pill" data-mode="weak" role="tab" aria-selected="false">Weak Spots</button>
+          <button type="button" class="mode-pill" data-mode="speed" role="tab" aria-selected="false">⚡ Speed Run</button>
+        </div>
+
+        <!-- Contextual Sub-bar (Next/Prev direction or Speed Run controls) -->
+        <div id="subControls" class="sub-controls hidden"></div>
+
+        <!-- Speed Run Live HUD -->
+        <div id="speedHud" class="speed-hud hidden">
+          <div class="speed-stat">
+            <span class="speed-label">TIME</span>
+            <span id="speedTimer" class="speed-value">60.0s</span>
+          </div>
+          <div class="speed-stat">
+            <span class="speed-label">SCORE</span>
+            <span id="speedScore" class="speed-value">0</span>
+          </div>
+          <div class="speed-stat">
+            <span class="speed-label">ACCURACY</span>
+            <span id="speedAcc" class="speed-value">100%</span>
+          </div>
+          <button type="button" id="speedStopBtn" class="btn-ghost-sm">Stop</button>
+        </div>
+
+        <!-- Speed Run Start / Summary Overlay Card -->
+        <div id="speedLobby" class="card-panel speed-lobby hidden">
+          <h2 id="speedLobbyTitle">Speed Run Challenge</h2>
+          <p id="speedLobbyDesc" class="muted">Test your instant recall under pressure across Card → #, # → Card, and Next/Prev.</p>
+          <div class="segmented" id="speedVariantToggle">
+            <button type="button" class="seg-btn active" data-variant="sprint60">60s Sprint</button>
+            <button type="button" class="seg-btn" data-variant="race20">20-Card Race</button>
+          </div>
+          <div id="speedResultBox" class="speed-result hidden"></div>
+          <button type="button" id="startSpeedBtn" class="btn-primary btn-lg">Start Speed Run</button>
+        </div>
+
+        <!-- Active Drill Stage -->
+        <div id="drillStage" class="drill-stage">
+          <div class="stage-meta">
+            <span id="promptBadge" class="prompt-badge">Card → Position</span>
+            <span id="rangeBadge" class="range-badge" title="Active practice range">Deck 1–52</span>
+          </div>
+
+          <!-- Visual Prompt Area (Playing Card OR Stack Number Medallion) -->
+          <div id="promptVisual" class="prompt-visual" aria-live="polite"></div>
+          <p id="promptQuestion" class="prompt-question">What stack position is this card?</p>
+
+          <!-- Feedback Banner -->
+          <div id="feedbackBanner" class="feedback-banner hidden" role="status" aria-live="polite"></div>
+
+          <!-- Progressive Mental Math Hint Panel -->
+          <div class="hint-row">
+            <button type="button" id="hintBtn" class="btn-ghost-sm">
+              💡 Step Hint <span class="kbd-hint">H</span>
+            </button>
+            <button type="button" id="nextQuestionBtn" class="btn-primary-sm hidden">
+              Next Card <span class="kbd-hint">↵</span>
+            </button>
+          </div>
+          <div id="hintBox" class="hint-box hidden"></div>
+
+          <!-- Input Area A: Touch & Keyboard Number Pad (Card → #) -->
+          <div id="numpadArea" class="input-area">
+            <div class="num-display">
+              <span class="num-hash">#</span>
+              <span id="numInputDisplay" class="num-value placeholder">1–52</span>
+            </div>
+            <div class="numpad-grid" role="group" aria-label="Number keypad">
+              <button type="button" class="pad-key" data-digit="1">1</button>
+              <button type="button" class="pad-key" data-digit="2">2</button>
+              <button type="button" class="pad-key" data-digit="3">3</button>
+              <button type="button" class="pad-key" data-digit="4">4</button>
+              <button type="button" class="pad-key" data-digit="5">5</button>
+              <button type="button" class="pad-key" data-digit="6">6</button>
+              <button type="button" class="pad-key" data-digit="7">7</button>
+              <button type="button" class="pad-key" data-digit="8">8</button>
+              <button type="button" class="pad-key" data-digit="9">9</button>
+              <button type="button" class="pad-key key-action" data-action="backspace" aria-label="Backspace">⌫</button>
+              <button type="button" class="pad-key" data-digit="0">0</button>
+              <button type="button" class="pad-key key-submit" data-action="submit">Check</button>
+            </div>
+          </div>
+
+          <!-- Input Area B: Fast 2-Tap Card Picker (# → Card & Next/Prev) -->
+          <div id="cardPickerArea" class="input-area hidden">
+            <div class="picker-preview">
+              <span class="muted-sm">Tap rank + suit (or type e.g. <code>7S</code>):</span>
+              <span id="pickerSelection" class="selection-chip">—</span>
+            </div>
+            <div id="suitRow" class="suit-row" role="group" aria-label="Select suit"></div>
+            <div id="rankGrid" class="rank-grid" role="group" aria-label="Select rank"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: MENTAL MATH COACH -->
+      <section id="view-coach" class="view" aria-label="Mental Math Coach">
+        <div class="coach-container">
+          <div class="card-panel">
+            <h2>Mental Math Blueprint</h2>
+            <p id="coachConfigSummary" class="muted"></p>
+            <div id="coachRules" class="coach-steps"></div>
+          </div>
+
+          <div class="card-panel">
+            <div class="panel-head">
+              <h3>Quarter-Deck Anchors</h3>
+              <span class="muted-sm">+13 = same value, next suit</span>
+            </div>
+            <div id="anchorGrid" class="anchor-grid"></div>
+          </div>
+
+          <div class="card-panel">
+            <div class="panel-head">
+              <h3>Interactive Worked Example</h3>
+              <button type="button" id="newExampleBtn" class="btn-ghost-sm">Random Example</button>
+            </div>
+            <div id="workedExample" class="worked-example"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PROGRESS & 52-CARD HEATMAP -->
+      <section id="view-progress" class="view" aria-label="Progress and Mastery">
+        <div class="progress-container">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Mastered</span>
+              <span id="kpiMastered" class="kpi-value">0 / 52</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Accuracy</span>
+              <span id="kpiAccuracy" class="kpi-value">0%</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Avg Speed</span>
+              <span id="kpiSpeed" class="kpi-value">—</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Best Streak</span>
+              <span id="kpiBestStreak" class="kpi-value">0</span>
+            </div>
+          </div>
+
+          <div class="card-panel">
+            <div class="panel-head">
+              <h3>Speed Run Bests</h3>
+              <span id="kpiDueBadge" class="pill-muted">0 due</span>
+            </div>
+            <div id="speedBestsGrid" class="bests-grid"></div>
+          </div>
+
+          <div class="card-panel">
+            <div class="panel-head">
+              <h3>52-Card Mastery Map</h3>
+              <div class="legend">
+                <span class="dot dot-mastered"></span>Mastered
+                <span class="dot dot-learning"></span>Learning
+                <span class="dot dot-weak"></span>Weak
+                <span class="dot dot-new"></span>New
+              </div>
+            </div>
+            <p class="muted-sm">Tap any card to inspect its mental-math steps or drill it directly.</p>
+            <div id="heatmapGrid" class="heatmap-grid"></div>
+          </div>
+
+          <div class="danger-row">
+            <button type="button" id="resetProgressBtn" class="btn-danger-ghost">Reset Progress for Active Stack</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button type="button" class="nav-btn active" data-view="drill">
+        <span class="nav-icon" aria-hidden="true">🃏</span>
+        <span>Drill</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="coach">
+        <span class="nav-icon" aria-hidden="true">🧠</span>
+        <span>Coach</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="progress">
+        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span>Progress</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Settings Modal (<dialog>) -->
+  <dialog id="settingsDialog" class="modal-dialog">
+    <form method="dialog" class="modal-card">
+      <div class="modal-head">
+        <h2>Stack Settings</h2>
+        <button type="submit" class="icon-btn" aria-label="Close settings">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field-group">
+          <label class="field-label">Value Step</label>
+          <div class="segmented" id="setStep">
+            <button type="button" class="seg-btn" data-val="3">+3 (Classic)</button>
+            <button type="button" class="seg-btn" data-val="4">+4 Step</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Suit Order</label>
+          <div class="segmented" id="setSuitOrder">
+            <button type="button" class="seg-btn" data-val="CHaSeD">CHaSeD (♣♥♠♦)</button>
+            <button type="button" class="seg-btn" data-val="SHoCkeD">SHoCkeD (♠♥♣♦)</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Starting Card (Position #1)</label>
+          <p class="muted-sm">Locked to <strong>A♣ (Ace of Clubs)</strong> on top.</p>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="rangeSelect">Practice Range (Chunking)</label>
+          <select id="rangeSelect">
+            <option value="all">Full Deck (1–52)</option>
+            <option value="q1">Quarter 1 (1–13)</option>
+            <option value="q2">Quarter 2 (14–26)</option>
+            <option value="q3">Quarter 3 (27–39)</option>
+            <option value="q4">Quarter 4 (40–52)</option>
+          </select>
+        </div>
+
+        <div class="field-group toggle-row">
+          <div>
+            <span class="field-label">Auto-Show Coach Hints</span>
+            <p class="muted-sm">Automatically show mental math steps on new cards</p>
+          </div>
+          <input type="checkbox" id="autoHintToggle" class="switch-input" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Theme</label>
+          <div class="segmented" id="setTheme">
+            <button type="button" class="seg-btn" data-val="dark">Midnight Parlor</button>
+            <button type="button" class="seg-btn" data-val="light">Daylight Paper</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="submit" class="btn-primary">Done</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Card Detail Modal (from 52-card heatmap) -->
+  <dialog id="cardDetailDialog" class="modal-dialog">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="detailTitle">Card Details</h2>
+        <button type="button" id="closeDetailBtn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="detailBody" class="modal-body"></div>
+      <div class="modal-foot">
+        <button type="button" id="drillThisCardBtn" class="btn-primary">Drill This Card</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Confirm Reset Modal -->
+  <dialog id="confirmResetDialog" class="modal-dialog">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Reset Progress?</h2>
+      </div>
+      <div class="modal-body">
+        <p class="muted">This clears mastery, streaks, and Speed Run bests for the currently selected stack configuration only.</p>
+      </div>
+      <div class="modal-foot foot-split">
+        <button type="button" id="cancelResetBtn" class="btn-ghost-sm">Cancel</button>
+        <button type="button" id="confirmResetBtn" class="btn-danger">Reset</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
